@@ -17,4 +17,21 @@
 -->
 <resources>
     <string name="app_name">Zoomage</string>
+    <string name="demo_description">Sample image for pinch and double-tap zoom</string>
+    <string name="options_title">Zoomage Options</string>
+    <string name="close">Close</string>
+    <string-array name="reset_modes">
+        <item>Under</item>
+        <item>Over</item>
+        <item>Always</item>
+        <item>Never</item>
+    </string-array>
+    <string name="zoomable">Zoomable</string>
+    <string name="translatable">Translatable</string>
+    <string name="restrict_bounds">Restrict Bounds</string>
+    <string name="animate_on_reset">Animate On Reset</string>
+    <string name="auto_center">Auto Center</string>
+    <string name="reset">Reset</string>
+    <string name="auto_reset_mode">Auto Reset Mode</string>
+    <string name="options">Options</string>
 </resources>

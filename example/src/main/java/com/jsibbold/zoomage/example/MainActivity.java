@@ -43,7 +43,7 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
     }
 
     private void prepareOptions() {
-        optionsView = getLayoutInflater().inflate(R.layout.zoomage_options, null);
+        optionsView = getLayoutInflater().inflate(R.layout.zoomage_options, findViewById(android.R.id.content), false);
         setSwitch(R.id.zoomable, demoView.isZoomable());
         setSwitch(R.id.translatable, demoView.isTranslatable());
         setSwitch(R.id.animateOnReset, demoView.getAnimateOnReset());
@@ -52,9 +52,9 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
         optionsView.findViewById(R.id.reset).setOnClickListener(this);
         optionsView.findViewById(R.id.autoReset).setOnClickListener(this);
 
-        optionsDialog = new AlertDialog.Builder(this).setTitle("Zoomage Options")
+        optionsDialog = new AlertDialog.Builder(this).setTitle(R.string.options_title)
                 .setView(optionsView)
-                .setPositiveButton("Close", null)
+                .setPositiveButton(R.string.close, null)
                 .create();
     }
 
@@ -81,22 +81,16 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
 
     @Override
     public void onCheckedChanged(final CompoundButton buttonView, final boolean isChecked) {
-        switch (buttonView.getId()) {
-            case R.id.zoomable:
-                demoView.setZoomable(isChecked);
-                break;
-            case R.id.translatable:
-                demoView.setTranslatable(isChecked);
-                break;
-            case R.id.restrictBounds:
-                demoView.setRestrictBounds(isChecked);
-                break;
-            case R.id.animateOnReset:
-                demoView.setAnimateOnReset(isChecked);
-                break;
-            case R.id.autoCenter:
-                demoView.setAutoCenter(isChecked);
-                break;
+        if (buttonView.getId() == R.id.zoomable) {
+            demoView.setZoomable(isChecked);
+        } else if (buttonView.getId() == R.id.translatable) {
+            demoView.setTranslatable(isChecked);
+        } else if (buttonView.getId() == R.id.restrictBounds) {
+            demoView.setRestrictBounds(isChecked);
+        } else if (buttonView.getId() == R.id.animateOnReset) {
+            demoView.setAnimateOnReset(isChecked);
+        } else if (buttonView.getId() == R.id.autoCenter) {
+            demoView.setAutoCenter(isChecked);
         }
     }
 
@@ -111,7 +105,7 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
     }
 
     private void showResetOptions() {
-        CharSequence[] options = new CharSequence[]{"Under", "Over", "Always", "Never"};
+        CharSequence[] options = getResources().getTextArray(R.array.reset_modes);
 
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
 

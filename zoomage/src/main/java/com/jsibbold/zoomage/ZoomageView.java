@@ -87,6 +87,42 @@ public class ZoomageView extends AppCompatImageView implements OnScaleGestureLis
     private ValueAnimator resetAnimator;
 
     private GestureDetector gestureDetector;
+    public interface OnScaleChangeListener {
+        void onScaleChanged(float scaleFactor);
+    }
+
+    public interface OnDoubleTapListener {
+        void onDoubleTap(ZoomageView view, boolean zoomEnabled);
+    }
+
+    private OnScaleChangeListener scaleListener;
+    private OnDoubleTapListener doubleTapListener;
+    private float dragX, dragY;
+
+    /** Receives relative zoom changes, including animated frames and resets. */
+    public void setOnScaleChangeListener(@Nullable OnScaleChangeListener listener) {
+        scaleListener = listener;
+    }
+
+    /** Observes double taps even when the built-in double-tap zoom is off. */
+    public void setOnDoubleTapListener(@Nullable OnDoubleTapListener listener) {
+        doubleTapListener = listener;
+    }
+
+    private void updateScale(float factor) {
+        if (currentScaleFactor == factor) return;
+        currentScaleFactor = factor;
+        if (scaleListener != null) scaleListener.onScaleChanged(factor);
+    }
+
+    private void applyZoomMatrix(Matrix value) {
+        setImageMatrix(value);
+        if (startValues != null && startValues[Matrix.MSCALE_X] > 0) {
+            value.getValues(matrixValues);
+            updateScale(matrixValues[Matrix.MSCALE_X] / startValues[Matrix.MSCALE_X]);
+        }
+    }
+
     private boolean doubleTapDetected = false;
     private boolean singleTapDetected = false;
 
@@ -134,11 +170,11 @@ public class ZoomageView extends AppCompatImageView implements OnScaleGestureLis
             throw new IllegalStateException("minScale must be less than maxScale");
         }
 
-        if (minScale < 0) {
+        if (!(minScale > 0)) {
             throw new IllegalStateException("minScale must be greater than 0");
         }
 
-        if (maxScale < 0) {
+        if (!(maxScale > 0) || Float.isInfinite(maxScale)) {
             throw new IllegalStateException("maxScale must be greater than 0");
         }
 
@@ -342,6 +378,8 @@ public class ZoomageView extends AppCompatImageView implements OnScaleGestureLis
             super.setScaleType(scaleType);
             startScaleType = scaleType;
             startValues = null;
+            if (resetAnimator != null) resetAnimator.cancel();
+            updateScale(1f);
         }
     }
 
@@ -446,9 +484,16 @@ public class ZoomageView extends AppCompatImageView implements OnScaleGestureLis
     }
 
     @Override
+    public boolean performClick() {
+        return super.performClick();
+    }
+
+    // onSingleTapConfirmed calls performClick after the double-tap timeout.
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    @Override
     public boolean onTouchEvent(MotionEvent event) {
 
-        if (!isClickable() && isEnabled() && (zoomable || translatable)) {
+        if (isEnabled() && (zoomable || translatable || doubleTapListener != null)) {
             if (getScaleType() != ScaleType.MATRIX) {
                 super.setScaleType(ScaleType.MATRIX);
             }
@@ -458,6 +503,8 @@ public class ZoomageView extends AppCompatImageView implements OnScaleGestureLis
             }
 
             currentPointerCount = event.getPointerCount();
+            dragX = dragY = 0f;
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) singleTapDetected = false;
 
             //get the current state of the image matrix, its values, and the bounds of the drawn bitmap
             matrix.set(getImageMatrix());
@@ -467,16 +514,12 @@ public class ZoomageView extends AppCompatImageView implements OnScaleGestureLis
             scaleDetector.onTouchEvent(event);
             gestureDetector.onTouchEvent(event);
 
-            if (doubleTapToZoom && doubleTapDetected) {
+            if (doubleTapDetected) {
                 doubleTapDetected = false;
                 singleTapDetected = false;
-                if (matrixValues[Matrix.MSCALE_X] != startValues[Matrix.MSCALE_X]) {
-                    reset();
-                } else {
-                    Matrix zoomMatrix = new Matrix(matrix);
-                    zoomMatrix.postScale(doubleTapToZoomScaleFactor, doubleTapToZoomScaleFactor, scaleDetector.getFocusX(), scaleDetector.getFocusY());
-                    animateScaleAndTranslationToMatrix(zoomMatrix, RESET_DURATION);
-                }
+                boolean zoomEnabled = doubleTapToZoom;
+                if (zoomEnabled) toggleZoom(event);
+                if (doubleTapListener != null) doubleTapListener.onDoubleTap(this, zoomEnabled);
                 return true;
             } else if (!singleTapDetected) {
                 /* if the event is a down touch, or if the number of touch points changed,
@@ -490,6 +533,8 @@ public class ZoomageView extends AppCompatImageView implements OnScaleGestureLis
                     final float focusx = scaleDetector.getFocusX();
                     final float focusy = scaleDetector.getFocusY();
 
+                    dragX = focusx - last.x;
+                    dragY = focusy - last.y;
                     if (allowTranslate(event)) {
                         //calculate the distance for translation
                         float xdistance = getXDistance(focusx, last.x);
@@ -499,10 +544,9 @@ public class ZoomageView extends AppCompatImageView implements OnScaleGestureLis
 
                     if (allowZoom(event)) {
                         matrix.postScale(scaleBy, scaleBy, focusx, focusy);
-                        currentScaleFactor = matrixValues[Matrix.MSCALE_X] / startValues[Matrix.MSCALE_X];
                     }
 
-                    setImageMatrix(matrix);
+                    applyZoomMatrix(matrix);
 
                     last.set(focusx, focusy);
                 }
@@ -514,7 +558,9 @@ public class ZoomageView extends AppCompatImageView implements OnScaleGestureLis
                 }
             }
 
-            getParent().requestDisallowInterceptTouchEvent(disallowParentTouch(event));
+            if (getParent() != null) {
+                getParent().requestDisallowInterceptTouchEvent(disallowParentTouch(event));
+            }
 
             //this tracks whether they have changed the number of fingers down
             previousPointerCount = currentPointerCount;
@@ -526,12 +572,24 @@ public class ZoomageView extends AppCompatImageView implements OnScaleGestureLis
         return super.onTouchEvent(event);
     }
 
-    protected boolean disallowParentTouch(MotionEvent event) {
-        if ((currentPointerCount > 1 || currentScaleFactor > 1.0f || isAnimating())) {
-            return true;
+    private void toggleZoom(MotionEvent event) {
+        if (matrixValues[Matrix.MSCALE_X] != startValues[Matrix.MSCALE_X]) {
+            reset();
         } else {
-            return false;
+            Matrix zoomMatrix = new Matrix(matrix);
+            zoomMatrix.postScale(doubleTapToZoomScaleFactor, doubleTapToZoomScaleFactor,
+                    event.getX(), event.getY());
+            animateScaleAndTranslationToMatrix(zoomMatrix, RESET_DURATION);
         }
+    }
+
+    protected boolean disallowParentTouch(MotionEvent event) {
+        if (currentPointerCount > 1 || isAnimating()) return true;
+        if (currentScaleFactor <= 1f) return false;
+        return !restrictBounds || !PanBoundary.outward(dragX, dragY,
+                bounds.left, bounds.top, bounds.right, bounds.bottom,
+                getWidth() - getPaddingLeft() - getPaddingRight(),
+                getHeight() - getPaddingTop() - getPaddingBottom());
     }
 
     protected boolean allowTranslate(MotionEvent event) {
@@ -599,10 +657,12 @@ public class ZoomageView extends AppCompatImageView implements OnScaleGestureLis
      * @param animate animate the image back to its starting size
      */
     public void reset(final boolean animate) {
+        if (startValues == null) return;
+        if (resetAnimator != null) resetAnimator.cancel();
         if (animate) {
             animateToStartMatrix();
         } else {
-            setImageMatrix(startMatrix);
+            applyZoomMatrix(startMatrix);
         }
     }
 
@@ -649,14 +709,16 @@ public class ZoomageView extends AppCompatImageView implements OnScaleGestureLis
                 values[Matrix.MSCALE_X] = values[Matrix.MSCALE_X] + xsdiff * val;
                 values[Matrix.MSCALE_Y] = values[Matrix.MSCALE_Y] + ysdiff * val;
                 activeMatrix.setValues(values);
-                setImageMatrix(activeMatrix);
+                applyZoomMatrix(activeMatrix);
             }
         });
 
         resetAnimator.addListener(new SimpleAnimatorListener() {
             @Override
             public void onAnimationEnd(Animator animation) {
-                setImageMatrix(targetMatrix);
+                if (animation == resetAnimator && startValues != null) {
+                    applyZoomMatrix(targetMatrix);
+                }
             }
         });
 
@@ -889,7 +951,7 @@ public class ZoomageView extends AppCompatImageView implements OnScaleGestureLis
         @Override
         public boolean onSingleTapConfirmed(MotionEvent e) {
             singleTapDetected = false;
-            return false;
+            return isEnabled() && isClickable() && performClick();
         }
 
         @Override

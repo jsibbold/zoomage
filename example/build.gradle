@@ -1,30 +1,17 @@
-apply plugin: 'com.android.application'
+plugins { id 'com.android.application' }
 
 android {
-    compileSdkVersion rootProject.ext.compileVersion
-
+    namespace = 'com.jsibbold.zoomage.example'
+    compileSdk = 37
     defaultConfig {
-        applicationId "com.jsibbold.zoomage"
-        minSdkVersion 16
-        targetSdkVersion rootProject.ext.targetVersion
-        versionCode 1
-        versionName "1.0"
-    }
-    buildTypes {
-        release {
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
-        }
-    }
-
-    lintOptions {
-        abortOnError false
+        applicationId = 'com.jsibbold.zoomage'
+        minSdk = 16
+        targetSdk = 37
+        versionCode = 2
+        versionName = '1.4.0'
     }
 }
 
 dependencies {
-    implementation fileTree(dir: 'libs', include: ['*.jar'])
-    testImplementation 'junit:junit:4.12'
-    implementation "androidx.appcompat:appcompat:$rootProject.ext.supportVersion"
     implementation project(':zoomage')
 }
