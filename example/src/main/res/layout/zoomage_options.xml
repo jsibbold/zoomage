@@ -19,42 +19,41 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
               xmlns:app="http://schemas.android.com/apk/res-auto"
               android:orientation="vertical"
-              android:gravity="right"
-              android:background="#fff"
+              android:gravity="end"
               android:layout_width="wrap_content"
               android:layout_height="wrap_content">
 
     <androidx.appcompat.widget.SwitchCompat
         android:id="@+id/zoomable"
-        android:text="Zoomable"
+        android:text="@string/zoomable"
         android:padding="5dp"
         app:switchPadding="5dp"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"/>
     <androidx.appcompat.widget.SwitchCompat
         android:id="@+id/translatable"
-        android:text="Translatable"
+        android:text="@string/translatable"
         android:padding="5dp"
         app:switchPadding="5dp"
         android:layout_width="wrap_content"
         android:layout_height="48dp"/>
     <androidx.appcompat.widget.SwitchCompat
         android:id="@+id/restrictBounds"
-        android:text="Restrict Bounds"
+        android:text="@string/restrict_bounds"
         android:padding="5dp"
         app:switchPadding="5dp"
         android:layout_width="wrap_content"
         android:layout_height="48dp"/>
     <androidx.appcompat.widget.SwitchCompat
         android:id="@+id/animateOnReset"
-        android:text="Animate On Reset"
+        android:text="@string/animate_on_reset"
         android:padding="5dp"
         app:switchPadding="5dp"
         android:layout_width="wrap_content"
         android:layout_height="48dp"/>
     <androidx.appcompat.widget.SwitchCompat
         android:id="@+id/autoCenter"
-        android:text="Auto Center"
+        android:text="@string/auto_center"
         android:padding="5dp"
         app:switchPadding="5dp"
         android:layout_width="wrap_content"
@@ -62,14 +61,14 @@
 
     <TextView
         android:id="@+id/reset"
-        android:text="Reset"
+        android:text="@string/reset"
         android:padding="5dp"
         android:layout_width="wrap_content"
         android:layout_height="48dp"/>
 
     <TextView
         android:id="@+id/autoReset"
-        android:text="Auto Reset Mode"
+        android:text="@string/auto_reset_mode"
         android:padding="5dp"
         android:layout_width="wrap_content"
         android:layout_height="48dp"/>

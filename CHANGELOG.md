@@ -1,3 +1,11 @@
+## 1.4.0-SNAPSHOT (unreleased fork)
+
+- Build the library and demo with Android SDK 37 and Gradle 9.9.3.
+- Replace Bintray publishing with a local Maven publication.
+- Observe relative scale and double taps, including animated resets.
+- Allow outward drags at restricted edges to reach a scrolling parent.
+- Support ordinary click listeners alongside zoom gestures.
+
 # Zoomage Change Log
 
 ## 1.3.1 (2020-03-27)

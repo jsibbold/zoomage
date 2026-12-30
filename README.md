@@ -1,21 +1,47 @@
-# zoomage
-[![Build Status](https://travis-ci.org/jsibbold/zoomage.svg?branch=master)](https://travis-ci.org/jsibbold/zoomage) [ ![Download](https://api.bintray.com/packages/jsibbold/maven/zoomage/images/download.svg) ](https://bintray.com/jsibbold/maven/zoomage/_latestVersion) <a href="http://www.detroitlabs.com/"><img src="https://img.shields.io/badge/Sponsor-Detroit%20Labs-000000.svg" /></a>
+# Zoomage
 
-A simple pinch-to-zoom ImageView library for Android with an emphasis
-on a smooth and natural feel.
+This fork builds the original Android ImageView with Android Gradle Plugin 9.5.3
+and Gradle 9.9.3. The Java package, XML attributes and API 16 minimum are unchanged.
+The 1.4.0 snapshot is local to this fork.
 
+## Build and test
 
+Install JDK 17 or newer (tested with JDK 25) and Android SDK Platform 37.
+Set ANDROID_HOME or configure sdk.dir in local.properties. Use gradlew.bat on Windows.
 
-## Gradle
+    ./gradlew :zoomage:testDebugUnitTest :zoomage:assembleRelease :example:assembleDebug lintDebug
+
+The library is written to zoomage/build/outputs/aar/zoomage-release.aar.
+Run `./gradlew :zoomage:publishToMavenLocal` and add mavenLocal() to the
+consumer's repositories to use the snapshot with its AppCompat dependency.
+
 ```groovy
-repositories {
-    mavenCentral()
-}
-
 dependencies {
-    implementation 'com.jsibbold:zoomage:1.3.1'
+    implementation 'com.github.FANMixco:zoomage:1.4.0-SNAPSHOT'
 }
 ```
+
+## Gesture callbacks
+
+```java
+image.setOnScaleChangeListener(scale -> updateZoomLabel(scale));
+image.setOnDoubleTapListener((view, zoomEnabled) -> logDoubleTap(zoomEnabled));
+```
+
+Pass null to remove either observer. Scale is relative to the starting image
+matrix (1 at rest). Animated changes report intermediate frames. Double taps
+are reported once on release even if double-tap zoom is disabled. The observer
+does not consume the default zoom action. Standard click listeners now receive
+confirmed single taps without disabling zoom. Disable zoom and translation
+explicitly for a click-only image.
+
+With restricted bounds, a one-finger drag outward at an image edge lets a
+parent pager or scroll view intercept the next movement. Pinches, inward drags
+and movement along an edge stay with the image.
+
+Adapted from proposals by [DanGdl](https://github.com/jsibbold/zoomage/pull/84),
+[r0b0t3d](https://github.com/jsibbold/zoomage/pull/87) and
+[harrowmykel](https://github.com/jsibbold/zoomage/pull/101).
 
 # Using It
 

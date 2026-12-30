@@ -27,6 +27,7 @@
 
     <com.jsibbold.zoomage.ZoomageView
         android:id="@+id/demoView"
+        android:contentDescription="@string/demo_description"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:src="@drawable/zoom_demo"
@@ -39,11 +40,5 @@
         app:zoomage_minScale="0.6"
         app:zoomage_maxScale="8"
         />
-    <include
-        android:id="@+id/optionsView"
-        android:visibility="gone"
-        android:layout_alignParentRight="true"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        layout="@layout/zoomage_options" />
+
 </RelativeLayout>
